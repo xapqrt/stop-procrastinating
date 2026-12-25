@@ -5,8 +5,10 @@ import tempfile
 import unittest
 from unittest import mock
 
+from agent import Session
 from provider import MockProvider
 from sarvam_provider import SarvamProvider, load_key
+from agent import make_provider
 
 
 CANNED = {"choices": [{"message": {"content":
@@ -73,6 +75,29 @@ class SarvamProviderTests(unittest.TestCase):
             plan = p.plan("write my physics lab report")
         self.assertEqual(plan["source"], "report")  # fallback swallows the error whole
 
+
+
+
+class MakeProviderTests(unittest.TestCase):
+    def test_default_is_mock(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("SARVAM_PROVIDER", None)
+            self.assertIsInstance(make_provider(), MockProvider)
+
+    def test_sarvam_flag_selects_sarvam(self):
+        with mock.patch.dict(os.environ, {"SARVAM_PROVIDER": "Sarvam"}):
+            self.assertIsInstance(make_provider(), SarvamProvider)
+
+    def test_keyless_sarvam_session_still_runs(self):
+        os.environ.pop("SARVAM_PROVIDER", None)
+        import shutil as sh
+        d = tempfile.mkdtemp()
+        try:
+            s = Session("organize the garage", state_dir=d)
+            results = list(s.run())
+            self.assertGreater(len(results), 0)
+        finally:
+            sh.rmtree(d, ignore_errors=True)
 
 if __name__ == "__main__":
     unittest.main()

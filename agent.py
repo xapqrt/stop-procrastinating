@@ -12,10 +12,22 @@ from provider import MockProvider, Provider
 from tools import TOOLS
 
 
+def make_provider():
+    """Provider selection. Default stays the deterministic mock; exporting
+    SARVAM_PROVIDER=sarvam switches CLI, web demo and evals to SarvamProvider
+    (which itself falls back to the mock whenever no key is configured)."""
+    name = os.environ.get("SARVAM_PROVIDER", "mock").strip().lower()
+    if name == "sarvam":
+        from sarvam_provider import SarvamProvider
+        return SarvamProvider()
+    return MockProvider()
+
+
+
 class Session:
     def __init__(self, goal, provider=None, state_dir=None, max_replans=3):
         self.goal = goal
-        self.provider = provider or MockProvider()
+        self.provider = provider or make_provider()
         self.state_dir = state_dir or os.environ.get("AGENT_STATE", os.path.expanduser("~/.agent_state"))
         os.makedirs(self.state_dir, exist_ok=True)
         self.tasks = []
@@ -100,7 +112,7 @@ def main(argv=None):
     goal = " ".join(argv) or "write my physics lab report"
     if argv and argv[0] == "--plan":
         goal = " ".join(argv[1:]) or goal
-        print(json.dumps(MockProvider().plan(goal), indent=2, sort_keys=True))
+        print(json.dumps(make_provider().plan(goal), indent=2, sort_keys=True))
         return 0
     session = Session(goal)
     for r in session.run():
