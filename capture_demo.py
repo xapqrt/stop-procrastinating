@@ -123,7 +123,7 @@ def main():
             frame_form(form_line),
             frame_result(goal, panic_s, panic=True, sid="demo-1",
                          note="panic mode: just the first 2-minute step, timer running"),
-            frame_result(study, part,
+            frame_result(study, part, sid="demo-1",
                          note="paused after two steps - close the tab, come back later"),
             frame_result(study, resumed, sid="demo-1",
                          note="resumed the same session id and finished the rest"),
