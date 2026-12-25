@@ -1,7 +1,9 @@
-"""Eval harness: 10 scripted procrastination scenarios through Session.
+"""Eval harness: 12 scripted procrastination scenarios through Session.
 
-Grade per scenario = 1 when every check passes; the gate is >= 8/10 before
-the Sarvam provider swap. Results land in evals_results.json.
+Grade per scenario = 1 when every check passes; the gate is >= 10/12 before
+the Sarvam provider swap. Covers fresh runs, seeded mid-run failures, panic
+mode (one 2-minute step) and panic-resume (finish the next step after a
+paused session). Results land in evals_results.json.
 """
 
 import json
@@ -14,7 +16,7 @@ from provider import MockProvider
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_REPLANS = 3
-GATE = 8
+GATE = 10
 
 
 def _plan_checks(sc):
@@ -23,9 +25,39 @@ def _plan_checks(sc):
     return plan["source"] == sc["expect_source"] and first["min"] == 2 and first.get("shrink") is True
 
 
+def _step_tools(s):
+    return [e["tool"] for e in s.log if e.get("event") == "step" and e.get("ok")]
+
+
+def _plans(s):
+    return [e for e in s.log if e.get("event") == "plan"]
+
+
+def _timer_running(state_dir):
+    tp = os.path.join(state_dir, "timer.json")
+    if not os.path.exists(tp):
+        return False
+    with open(tp) as f:
+        return bool(json.load(f).get("running"))
+
+
 def _run(sc, state_dir):
     # Provider pinned to the mock on purpose: evals grade the deterministic
     # playbook; the SARVAM_PROVIDER flip applies to the CLI and web demo only.
+    if sc.get("panic") and sc.get("resume"):
+        # Phase 1: a plain session paused a few steps in (session.json saved).
+        s1 = Session(sc["goal"], provider=MockProvider(), state_dir=state_dir,
+                     max_replans=MAX_REPLANS)
+        for _ in range(sc.get("pause_after", 2)):
+            s1.turn()
+        # Phase 2: resume + panic collapses to the next single step.
+        s = Session(sc["goal"], provider=MockProvider(), state_dir=state_dir,
+                    max_replans=MAX_REPLANS, panic=True, resume=True)
+        return s, s.run()
+    if sc.get("panic"):
+        s = Session(sc["goal"], provider=MockProvider(), state_dir=state_dir,
+                    max_replans=MAX_REPLANS, panic=True)
+        return s, s.run()
     s = Session(sc["goal"], provider=MockProvider(), state_dir=state_dir, max_replans=MAX_REPLANS)
     if sc.get("inject_failure_at") is None:
         return s, s.run()
@@ -38,12 +70,33 @@ def _run(sc, state_dir):
 
 def grade(sc, s, results):
     checks = {"plan": _plan_checks(sc)}
-    if sc.get("inject_failure_at") is None:
+    if sc.get("panic") and sc.get("resume"):
+        summary = results[-1].get("summary", {})
+        plans = _plans(s)
+        whole = sc.get("pause_after", 2) + 1
+        checks.update({
+            "resumed": bool(plans) and plans[0].get("resume") is True and plans[0].get("panic") is True,
+            "source_kept": bool(plans) and plans[0].get("source") == sc["expect_source"],
+            "done": results[-1]["status"] == "done",
+            "single_step": summary.get("of") == whole and summary.get("steps_done") == whole,
+            "tool_sequence": _step_tools(s) == sc["expect_tools"],
+        })
+    elif sc.get("panic"):
+        summary = results[-1].get("summary", {})
+        plans = _plans(s)
+        checks.update({
+            "panic_plan": bool(plans) and plans[0].get("panic") is True
+            and plans[0].get("resume") is False and plans[0].get("steps") == 1,
+            "done": results[-1]["status"] == "done",
+            "single_step": summary.get("of") == 1 and summary.get("steps_done") == 1,
+            "tool_sequence": _step_tools(s) == sc["expect_tools"],
+            "timer_running": _timer_running(s.state_dir),
+        })
+    elif sc.get("inject_failure_at") is None:
         summary = results[-1].get("summary", {})
         checks["done"] = results[-1]["status"] == "done"
         checks["summary_complete"] = summary.get("steps_done") == summary.get("of") and summary.get("of", 0) > 0
-        actual = [e["tool"] for e in s.log if e.get("event") == "step" and e.get("ok")]
-        checks["tool_sequence"] = actual == sc["expect_tools"]
+        checks["tool_sequence"] = _step_tools(s) == sc["expect_tools"]
     else:
         replans = [r for r in results if r.get("status") == "replan"]
         checks["ask_user"] = results[-1]["status"] == "ask_user"
@@ -77,3 +130,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

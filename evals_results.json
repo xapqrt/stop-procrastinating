@@ -1,7 +1,7 @@
 {
-  "score": 10,
-  "of": 10,
-  "gate": 8,
+  "score": 12,
+  "of": 12,
+  "gate": 10,
   "gate_pass": true,
   "scenarios": [
     {
@@ -123,6 +123,34 @@
       },
       "pass": true,
       "final_status": "ask_user"
+    },
+    {
+      "name": "panic_study",
+      "goal": "revise optics before tomorrow",
+      "checks": {
+        "plan": true,
+        "panic_plan": true,
+        "done": true,
+        "single_step": true,
+        "tool_sequence": true,
+        "timer_running": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "panic_resume_study",
+      "goal": "revise chapter 4 for the exam",
+      "checks": {
+        "plan": true,
+        "resumed": true,
+        "source_kept": true,
+        "done": true,
+        "single_step": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
     }
   ]
 }

@@ -47,7 +47,7 @@ python3 webdemo.py    # then open http://127.0.0.1:8137
 - 14 unit tests green: 2-minute shrink, generic fallback, full-scenario run,
   seeded-failure 3-replan ask_user hand-off, streak once-per-day, timer
   roundtrip, web demo page/run/400/404, CLI --plan + --hinglish finish block
-- eval harness: 10/10 GATE PASS (gate >= 8/10 required before the Sarvam swap)
+- eval harness: 12/12 GATE PASS (gate >= 10/12 required before the Sarvam swap)
 - web demo smoke: form served, /run full chain -> done, empty goal 400
 
 ## Layout
@@ -58,7 +58,7 @@ python3 webdemo.py    # then open http://127.0.0.1:8137
 - tools.py       mock tool surface: notes, timer, streak, plan (file-backed)
 - webdemo.py     one-form demo page (GET /, POST /run, GET /run?goal=)
 - scenarios.json + evals.py + evals_results.json
-                 eval harness, current score 10/10 GATE PASS
+                 eval harness, current score 12/12 GATE PASS (panic + resume scenarios included)
 - build_plan.md  full build plan (loop, tools, evals, Sarvam swap, demo)
 - sarvam_provider.py  Sarvam chat provider (sarvam-105b, /v2/chat/completions);
                  keyless default delegates to MockProvider
