@@ -78,7 +78,12 @@ def frame_result(goal, s, panic=False, sid="", note=""):
     prefix = "panic mode, " if panic else ""
     complete = bool(summ.get("of")) and summ.get("steps_done") == summ["of"]
     tail = "all steps done, streak %d" % summ.get("streak", 0) if complete else "streak %d" % summ.get("streak", 0)
-    y = text_lines(d, x, y + 12, "steps done: %d/%d (%s%s)" % (summ.get("steps_done", 0), summ.get("of", 0), prefix, tail), font(15), FG, m, 22)
+    # mirror webdemo.render_result (step-30): when the timer ran, the result
+    # page appends ", N min focused" to the steps-done line.
+    timer_line = ""
+    if os.path.exists(os.path.join(s.state_dir, "timer.json")):
+        timer_line = ", %d min focused" % summ.get("minutes_focused", 0)
+    y = text_lines(d, x, y + 12, "steps done: %d/%d (%s%s%s)" % (summ.get("steps_done", 0), summ.get("of", 0), prefix, tail, timer_line), font(15), FG, m, 22)
     if complete:
         y = text_lines(d, x, y + 4, "nice, that's the whole plan done", font(15), FG, m, 22)
     if note:
