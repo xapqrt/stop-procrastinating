@@ -133,7 +133,8 @@
         "done": true,
         "single_step": true,
         "tool_sequence": true,
-        "timer_running": true
+        "timer_running": true,
+        "minutes_focused_key": true
       },
       "pass": true,
       "final_status": "done"

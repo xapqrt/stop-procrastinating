@@ -116,6 +116,9 @@ def grade(sc, s, results):
             "single_step": summary.get("of") == 1 and summary.get("steps_done") == 1,
             "tool_sequence": _step_tools(s) == sc["expect_tools"],
             "timer_running": _timer_running(s.state_dir),
+            # step-39: the result page and the demo GIF render minutes_focused;
+            # lock that the panic run's summarize exposes it.
+            "minutes_focused_key": "minutes_focused" in summary,
         })
     elif sc.get("inject_failure_at") is None:
         summary = results[-1].get("summary", {})
