@@ -24,6 +24,8 @@ def _plan_checks(sc):
 
 
 def _run(sc, state_dir):
+    # Provider pinned to the mock on purpose: evals grade the deterministic
+    # playbook; the SARVAM_PROVIDER flip applies to the CLI and web demo only.
     s = Session(sc["goal"], provider=MockProvider(), state_dir=state_dir, max_replans=MAX_REPLANS)
     if sc.get("inject_failure_at") is None:
         return s, s.run()

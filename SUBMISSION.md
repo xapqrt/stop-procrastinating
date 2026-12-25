@@ -1,28 +1,22 @@
-# stop-procrastinating - submission notes (local draft, publish per-item owner-gated)
+# Submission checklist (Sarvam Year-End Hackathon, event Dec 25-30)
 
-Track: Sarvam Year-End Hackathon, Stop Procrastinating (event Dec 25-30, 2026).
-Build: task-doing agent that shrinks every goal to a 2-minute first step, runs
-plan -> act -> verify -> replan (max 3), hands back to the user when stuck, and
-backs it with a daily streak + pomodoro timer. Free-only build, zero spend.
+Ready in the repo:
 
-## What works today
-- CLI: python3 -m agent "write my physics lab report" (5-step chain, JSON lines)
-- Web demo: python3 webdemo.py -> one-form page, POST /run returns turns+summary
-- Tools: notes / timer / streak / plan, file-backed JSON, stdlib only
-- Deterministic MockProvider (JSON playbook: report / study / generic fallback)
+- Agent loop: plan, act, verify, replan (max 3), then ask the user; every plan
+  starts with a 2-minute first step and failed steps shrink further.
+- Tools: notes, timer, streak, plan (file-backed JSON state).
+- Eval harness: 10 scripted scenarios, score 10/10, provider pinned to the mock.
+- Demo: CLI (`python -m agent "goal"`), minimal web demo, docs/demo.gif captured
+  from the live code by capture_demo.py.
+- Tests: 24 passing; keyless by default (zero keys, zero network).
+- Sarvam swap-ready: sarvam_provider.py behind the Provider interface; flip with
+  SARVAM_PROVIDER=sarvam; any failure falls back to the mock; key never logged.
 
-## Verification
-- Unit: 6/6 green (2-min shrink, generic fallback, full-scenario run,
-  seeded-failure 3-replan ask_user, streak once-per-day, timer roundtrip)
-- Web demo: 4/4 tests green (page served, /run full chain, empty goal 400, 404)
-- Eval harness: 10/10 GATE PASS (evals_results.json), gate >= 8/10 required
-  before the Sarvam swap
+Owner-gated before submitting:
 
-## Sarvam integration plan (owner-gated, after the eval gate)
-- SarvamProvider behind the same Provider interface; key read at runtime from
-  .env (0600, vault-only, never in chat/logs); one Rs0.50-capped smoke call
-  before any real use; free credits verified at 1,100.00 on Dec 25 00:10 IST.
-
-## Remaining for submission
-- Record demo GIF / screenshots from the web demo (local asset)
-- Owner-gated: repo push, Indus platform login, API key vaulting
+1. Create github.com/xapqrt/stop-procrastinating and push (asked 11:45 IST
+   Dec 25; per-item yes pending).
+2. SARVAM_API_KEY into the vault, then a 0600 .env in the repo root.
+3. One Rs0.50-capped smoke call with the provider flipped.
+4. Live CLI run for the submission demo.
+5. The submission itself goes through the hackathon form (owner action).

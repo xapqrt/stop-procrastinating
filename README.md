@@ -65,5 +65,7 @@ SarvamProvider (sarvam_provider.py) is swap-ready behind the same Provider
 interface; once the key is in the vault: SarvamProvider(env) reads SARVAM_API_KEY at runtime from .env
 (0600), smoke-tested with one Rs0.50-capped call after the eval gate. Until
 then the mock provider drives everything, so the repo runs with zero keys.
-Flipping everything (CLI, web demo, evals) is one env var: export
-SARVAM_PROVIDER=sarvam; with no key configured that still runs the mock.
+Flipping the CLI and the web demo is one env var: export
+SARVAM_PROVIDER=sarvam; with no key configured that still runs the mock. The
+eval harness pins the mock on purpose (it grades the deterministic playbook),
+so a provider flip never makes the grade nondeterministic.
