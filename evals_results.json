@@ -1,0 +1,128 @@
+{
+  "score": 10,
+  "of": 10,
+  "gate": 8,
+  "gate_pass": true,
+  "scenarios": [
+    {
+      "name": "report_lab",
+      "goal": "write my physics lab report",
+      "checks": {
+        "plan": true,
+        "done": true,
+        "summary_complete": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "report_essay",
+      "goal": "finish my history essay assignment",
+      "checks": {
+        "plan": true,
+        "done": true,
+        "summary_complete": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "report_draft",
+      "goal": "write the project report draft tonight",
+      "checks": {
+        "plan": true,
+        "done": true,
+        "summary_complete": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "study_chapter",
+      "goal": "revise chapter 4 for the exam",
+      "checks": {
+        "plan": true,
+        "done": true,
+        "summary_complete": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "study_maths",
+      "goal": "study for the maths exam",
+      "checks": {
+        "plan": true,
+        "done": true,
+        "summary_complete": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "study_optics",
+      "goal": "revise optics before tomorrow",
+      "checks": {
+        "plan": true,
+        "done": true,
+        "summary_complete": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "generic_garage",
+      "goal": "organize the garage",
+      "checks": {
+        "plan": true,
+        "done": true,
+        "summary_complete": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "generic_paperwork",
+      "goal": "sort out the scholarship paperwork",
+      "checks": {
+        "plan": true,
+        "done": true,
+        "summary_complete": true,
+        "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "fail_report_mid",
+      "goal": "write my physics lab report",
+      "checks": {
+        "plan": true,
+        "ask_user": true,
+        "replans": true,
+        "prefix_done": true
+      },
+      "pass": true,
+      "final_status": "ask_user"
+    },
+    {
+      "name": "fail_study_first",
+      "goal": "revise chapter 4 for the exam",
+      "checks": {
+        "plan": true,
+        "ask_user": true,
+        "replans": true,
+        "prefix_done": true
+      },
+      "pass": true,
+      "final_status": "ask_user"
+    }
+  ]
+}

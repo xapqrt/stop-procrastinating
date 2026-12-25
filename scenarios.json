@@ -1,0 +1,12 @@
+[
+  {"name": "report_lab", "goal": "write my physics lab report", "expect_source": "report", "expect_tools": ["plan_add", "notes_add", "timer_start", "timer_stop", "streak_increment"]},
+  {"name": "report_essay", "goal": "finish my history essay assignment", "expect_source": "report", "expect_tools": ["plan_add", "notes_add", "timer_start", "timer_stop", "streak_increment"]},
+  {"name": "report_draft", "goal": "write the project report draft tonight", "expect_source": "report", "expect_tools": ["plan_add", "notes_add", "timer_start", "timer_stop", "streak_increment"]},
+  {"name": "study_chapter", "goal": "revise chapter 4 for the exam", "expect_source": "study", "expect_tools": ["plan_add", "timer_start", "timer_stop", "streak_increment"]},
+  {"name": "study_maths", "goal": "study for the maths exam", "expect_source": "study", "expect_tools": ["plan_add", "timer_start", "timer_stop", "streak_increment"]},
+  {"name": "study_optics", "goal": "revise optics before tomorrow", "expect_source": "study", "expect_tools": ["plan_add", "timer_start", "timer_stop", "streak_increment"]},
+  {"name": "generic_garage", "goal": "organize the garage", "expect_source": "generic", "expect_tools": ["plan_add", "notes_add", "streak_increment"]},
+  {"name": "generic_paperwork", "goal": "sort out the scholarship paperwork", "expect_source": "generic", "expect_tools": ["plan_add", "notes_add", "streak_increment"]},
+  {"name": "fail_report_mid", "goal": "write my physics lab report", "expect_source": "report", "inject_failure_at": 1},
+  {"name": "fail_study_first", "goal": "revise chapter 4 for the exam", "expect_source": "study", "inject_failure_at": 0}
+]
