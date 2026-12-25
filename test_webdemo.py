@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 
 from agent import Session
 from provider import MockProvider, Provider
-from webdemo import Demo, error_page, run_session
+from webdemo import Demo, error_page, render_result, run_session
 
 
 def _url(server, path):
@@ -174,6 +174,23 @@ class SessionIdTests(unittest.TestCase):
             self.assertEqual(out["session_id"], "testsess3")
             self.assertEqual(out["turns"][-1]["status"], "done")
             self.assertEqual(out["summary"]["steps_done"], out["summary"]["of"])
+        finally:
+            shutil.rmtree(state, ignore_errors=True)
+
+    def test_paused_result_offers_one_click_resume(self):
+        state = os.path.join(tempfile.gettempdir(), "sp-demo-testsess4")
+        shutil.rmtree(state, ignore_errors=True)
+        try:
+            s1 = Session("write my physics lab report", provider=MockProvider(), state_dir=state)
+            for _ in range(2):
+                s1.turn()
+            page = render_result("write my physics lab report", s1, sid="testsess4")
+            self.assertIn("/run?goal=write%20my%20physics%20lab%20report&amp;sid=testsess4&amp;resume=1", page)
+            self.assertIn("resume that session", page)
+            # clicking the anchor through the demo server finishes the paused session
+            with urlopen(_url(self.server, "/run?goal=write%20my%20physics%20lab%20report&sid=testsess4&resume=1")) as r:
+                body = r.read().decode("utf-8")
+            self.assertIn("all steps done", body)
         finally:
             shutil.rmtree(state, ignore_errors=True)
 

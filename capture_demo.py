@@ -92,7 +92,7 @@ def frame_result(goal, s, panic=False, sid="", note=""):
     if note:
         y = text_lines(d, x, y + 6, note, font(14), MUT, m, 20)
     if sid:
-        y = text_lines(d, x, y + 4, "resume later: keep session id " + sid + " and tick resume", font(14), LINK, m, 20)
+        y = text_lines(d, x, y + 4, "steps remain: resume that session (session id " + sid + ")", font(14), LINK, m, 20)
     d.text((x, y + 12), "<- another goal", font=font(14), fill=LINK)
     return img
 

@@ -13,7 +13,7 @@ import shutil
 import tempfile
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 from agent import Session
 
@@ -77,8 +77,16 @@ def render_result(goal, s, sid=""):
     tail = prefix + "all steps done, streak %d" % summ.get("streak", 0) + timer_line
     resume_hint = ""
     if sid:
-        resume_hint = ("<p>resume later: keep session id <b>%s</b> and tick resume"
-                       "</p>" % html.escape(sid, quote=True))
+        if summ.get("steps_done", 0) < summ.get("of", 0):
+            resume_url = "/run?goal=%s&sid=%s&resume=1" % (
+                quote(str(goal), safe=""), quote(str(sid), safe=""))
+            resume_hint = ('<p>steps remain: <a href="%s">resume that session</a>'
+                           ' (session id <b>%s</b>)</p>'
+                           % (html.escape(resume_url, quote=True),
+                              html.escape(sid, quote=True)))
+        else:
+            resume_hint = ("<p>resume later: keep session id <b>%s</b> and tick resume"
+                           "</p>" % html.escape(sid, quote=True))
     return PAGE_RESULT % (goal_esc, rows, summ.get("steps_done", 0), summ.get("of", 0),
                           tail, resume_hint)
 
