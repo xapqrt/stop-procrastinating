@@ -14,7 +14,7 @@ Ready in the repo:
 - Focus minutes: the summary counts banked + running focus time from the
   session timer; a win line prints when every step landed (english +
   hinglish).
-- Eval harness: 12 scripted scenarios (panic mode + panic resume included), score 12/12, provider pinned to the mock.
+- Eval harness: 13 scripted scenarios (panic mode, panic resume and the CLI --plan --panic path included), score 13/13, provider pinned to the mock.
 - Demo: CLI (`python -m agent "goal"`), minimal web demo (result page shows focus
   minutes when the timer ran), docs/demo.gif captured from the live code by
   capture_demo.py.

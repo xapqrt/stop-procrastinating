@@ -1,22 +1,25 @@
-"""Eval harness: 12 scripted procrastination scenarios through Session.
+"""Eval harness: 13 scripted procrastination scenarios through Session.
 
-Grade per scenario = 1 when every check passes; the gate is >= 10/12 before
+Grade per scenario = 1 when every check passes; the gate is >= 11/13 before
 the Sarvam provider swap. Covers fresh runs, seeded mid-run failures, panic
 mode (one 2-minute step) and panic-resume (finish the next step after a
 paused session). Results land in evals_results.json.
 """
 
+import contextlib
+import io
 import json
 import os
 import shutil
 import tempfile
 
 from agent import Session
+from agent import main as agent_main
 from provider import MockProvider
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_REPLANS = 3
-GATE = 10
+GATE = 11
 
 
 def _plan_checks(sc):
@@ -44,6 +47,21 @@ def _timer_running(state_dir):
 def _run(sc, state_dir):
     # Provider pinned to the mock on purpose: evals grade the deterministic
     # playbook; the SARVAM_PROVIDER flip applies to the CLI and web demo only.
+    if sc.get("cli_plan"):
+        # CLI --plan --panic path: one-step plan JSON via agent.main,
+        # captured stdout, no Session run at all.
+        buf = io.StringIO()
+        old = os.environ.get("SARVAM_PROVIDER")
+        os.environ["SARVAM_PROVIDER"] = "mock"
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = agent_main(["--plan", "--panic", sc["goal"]])
+        finally:
+            if old is None:
+                os.environ.pop("SARVAM_PROVIDER", None)
+            else:
+                os.environ["SARVAM_PROVIDER"] = old
+        return None, [{"status": "done", "cli_rc": rc, "cli": json.loads(buf.getvalue())}]
     if sc.get("panic") and sc.get("resume"):
         # Phase 1: a plain session paused a few steps in (session.json saved).
         s1 = Session(sc["goal"], provider=MockProvider(), state_dir=state_dir,
@@ -69,6 +87,13 @@ def _run(sc, state_dir):
 
 
 def grade(sc, s, results):
+    if sc.get("cli_plan"):
+        out = results[0]["cli"]
+        return {
+            "one_step": len(out.get("steps", [])) == 1,
+            "panic_marker": out.get("source", "").endswith("(panic)"),
+            "exit_zero": results[0]["cli_rc"] == 0,
+        }
     checks = {"plan": _plan_checks(sc)}
     if sc.get("panic") and sc.get("resume"):
         summary = results[-1].get("summary", {})

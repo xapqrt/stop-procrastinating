@@ -1,7 +1,7 @@
 {
-  "score": 12,
-  "of": 12,
-  "gate": 10,
+  "score": 13,
+  "of": 13,
+  "gate": 11,
   "gate_pass": true,
   "scenarios": [
     {
@@ -148,6 +148,17 @@
         "done": true,
         "single_step": true,
         "tool_sequence": true
+      },
+      "pass": true,
+      "final_status": "done"
+    },
+    {
+      "name": "cli_panic_plan_only",
+      "goal": "tidy my desk before guests arrive",
+      "checks": {
+        "one_step": true,
+        "panic_marker": true,
+        "exit_zero": true
       },
       "pass": true,
       "final_status": "done"
