@@ -10,7 +10,8 @@ Ready in the repo:
   --plan peeks the 1-step plan.
 - Resume: --resume reloads plan + step index from session.json; --resume
   --panic finishes with one more step; the web demo keeps a session id's state
-  so resume works there too.
+  so resume works there too, and a paused result page carries a one-click resume
+  anchor that refills the form with the stored session id.
 - Focus minutes: the summary counts banked + running focus time from the
   session timer; a win line prints when every step landed (english +
   hinglish).
@@ -18,7 +19,7 @@ Ready in the repo:
 - Demo: CLI (`python -m agent "goal"`), minimal web demo (result page shows focus
   minutes when the timer ran), docs/demo.gif captured from the live code by
   capture_demo.py.
-- Tests: 52 passing; one-command smoke: sh scripts/smoke.sh (CLI goal + webdemo GET/POST roundtrip on a throwaway port); keyless by default (zero keys, zero network).
+- Tests: 53 passing; one-command smoke: sh scripts/smoke.sh (CLI goal + webdemo GET/POST roundtrip on a throwaway port); keyless by default (zero keys, zero network).
 - Sarvam swap-ready: sarvam_provider.py behind the Provider interface; flip with
   SARVAM_PROVIDER=sarvam; any failure falls back to the mock; key never logged.
 
