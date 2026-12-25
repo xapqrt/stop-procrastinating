@@ -8,8 +8,10 @@ returns one JSON object: {"turns": [...], "summary": {...}}
 import html
 import json
 import os
+import re
 import shutil
 import tempfile
+import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -18,11 +20,22 @@ from agent import Session
 PORT = int(os.environ.get("WEBDEMO_PORT", "8137"))
 
 
-def run_session(goal, state_dir, provider=None, panic=False):
-    """One Session run against a fresh temp state dir; shared by GET and POST."""
-    s = Session(goal, provider=provider, state_dir=state_dir, panic=panic)
+def run_session(goal, state_dir, provider=None, panic=False, resume=False):
+    """One Session run against a state dir; shared by GET and POST."""
+    s = Session(goal, provider=provider, state_dir=state_dir, panic=panic, resume=resume)
     s.run()
     return s
+
+
+def _state_dir(sid):
+    """(dir, clean_sid): an explicit session id keeps its state dir between runs;
+    no id -> a fresh temp dir that gets cleaned up after the run."""
+    if not sid:
+        return tempfile.mkdtemp(prefix="sp-demo-"), ""
+    clean = re.sub(r"[^A-Za-z0-9_-]", "", str(sid))[:40] or uuid.uuid4().hex[:12]
+    d = os.path.join(tempfile.gettempdir(), "sp-demo-" + clean)
+    os.makedirs(d, exist_ok=True)
+    return d, clean
 
 
 def error_page(goal, exc):
@@ -41,13 +54,15 @@ pre{background:#f4f4f4;padding:.5rem;white-space:pre-wrap}</style></head>
 <p>Give it a goal; it shrinks it to a 2-minute first step and runs the loop.</p>
 <form method="post" action="/run">
 <input name="goal" placeholder="write my physics lab report">
-<label><input type="checkbox" name="panic" value="1" style="width:auto"> panic mode (one 2-minute step)</label>
+<label><input type="checkbox" name="panic" value="1" style="width:auto"> panic mode (one 2-minute step)</label><br>
+<input name="sid" placeholder="session id (optional, keeps state between runs)" style="width:70%">
+<label><input type="checkbox" name="resume" value="1" style="width:auto"> resume that session</label>
 <button>Run</button></form>
 <pre id="out"></pre>
 </body></html>"""
 
 
-def render_result(goal, s):
+def render_result(goal, s, sid=""):
     goal_esc = html.escape(str(goal), quote=True)
     rows = "".join(
         "<li><b>step %d of %d</b> %s &rarr; %s</li>" % (
@@ -57,14 +72,19 @@ def render_result(goal, s):
     summ = s.summarize()
     prefix = "panic mode, " if getattr(s, "panic", False) else ""
     tail = prefix + "all steps done, streak %d" % summ.get("streak", 0)
-    return PAGE_RESULT % (goal_esc, rows, summ.get("steps_done", 0), summ.get("of", 0), tail)
+    resume_hint = ""
+    if sid:
+        resume_hint = ("<p>resume later: keep session id <b>%s</b> and tick resume"
+                       "</p>" % html.escape(sid, quote=True))
+    return PAGE_RESULT % (goal_esc, rows, summ.get("steps_done", 0), summ.get("of", 0),
+                          tail, resume_hint)
 
 
 PAGE_RESULT = """<!doctype html><html><head><meta charset="utf-8"><title>stop-procrastinating</title>
 <style>body{font-family:system-ui;max-width:640px;margin:2rem auto;padding:0 1rem}
 pre{background:#f4f4f4;padding:.5rem;white-space:pre-wrap}</style></head>
 <body><h1>stop-procrastinating</h1><p>goal: %s</p><ol>%s</ol>
-<p>steps done: %d/%d (%s)</p><p><a href="/">&larr; another goal</a></p></body></html>"""
+<p>steps done: %d/%d (%s)</p>%s<p><a href="/">&larr; another goal</a></p></body></html>"""
 
 
 class Demo(BaseHTTPRequestHandler):
@@ -80,15 +100,18 @@ class Demo(BaseHTTPRequestHandler):
         qs = parse_qs(urlsplit(self.path).query)
         goal = (qs.get("goal") or [""])[0].strip()
         panic = (qs.get("panic") or [""])[0].strip().lower() in ("1", "on", "true")
+        resume = (qs.get("resume") or [""])[0].strip().lower() in ("1", "on", "true")
+        sid = (qs.get("sid") or [""])[0].strip()
         if urlsplit(self.path).path == "/run" and goal:
-            state = tempfile.mkdtemp(prefix="sp-demo-")
+            state, clean = _state_dir(sid)
             try:
-                s = run_session(goal, state, panic=panic)
-                self._send(200, render_result(goal, s), "text/html; charset=utf-8")
+                s = run_session(goal, state, panic=panic, resume=resume)
+                self._send(200, render_result(goal, s, sid=clean), "text/html; charset=utf-8")
             except Exception as exc:
                 self._send(500, error_page(goal, exc), "text/html; charset=utf-8")
             finally:
-                shutil.rmtree(state, ignore_errors=True)
+                if not clean:
+                    shutil.rmtree(state, ignore_errors=True)
             return
         self._send(200, PAGE, "text/html; charset=utf-8")
 
@@ -100,19 +123,23 @@ class Demo(BaseHTTPRequestHandler):
         form = parse_qs(self.rfile.read(length).decode("utf-8"))
         goal = (form.get("goal") or [""])[0].strip()
         panic = (form.get("panic") or [""])[0].strip().lower() in ("1", "on", "true")
+        resume = (form.get("resume") or [""])[0].strip().lower() in ("1", "on", "true")
+        sid = (form.get("sid") or [""])[0].strip()
         if not goal:
             self._send(400, json.dumps({"error": "goal is required"}), "application/json")
             return
-        state = tempfile.mkdtemp(prefix="sp-demo-")
+        state, clean = _state_dir(sid)
         try:
-            s = run_session(goal, state, panic=panic)
-            self._send(200, json.dumps({"turns": s.results, "summary": s.summarize()}, sort_keys=True),
+            s = run_session(goal, state, panic=panic, resume=resume)
+            self._send(200, json.dumps({"turns": s.results, "summary": s.summarize(),
+                                        "session_id": clean}, sort_keys=True),
                        "application/json")
         except Exception as exc:
             msg = "run failed: " + (str(exc) or exc.__class__.__name__)
             self._send(500, json.dumps({"error": msg}), "application/json")
         finally:
-            shutil.rmtree(state, ignore_errors=True)
+            if not clean:
+                shutil.rmtree(state, ignore_errors=True)
 
     def log_message(self, *args):
         pass

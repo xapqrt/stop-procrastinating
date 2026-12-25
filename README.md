@@ -25,7 +25,7 @@ runs to 5/5 with a streak increment.
 - Resume: `--resume` picks a session back up from session.json (stored plan + step index)
 - Focus minutes: the summary counts how long the session timer has been running; minutes banked before a timer stop are kept
 - Win line: finishing every step prints a small "that's the whole plan done" close
-- One-form web demo (stdlib only): GET / form with a panic checkbox, POST /run JSON, GET /run?goal=&panic=1 result page
+- One-form web demo (stdlib only): GET / form with a panic checkbox, POST /run JSON, GET /run?goal=&panic=1 result page; an optional session id keeps state between runs, so resume works there too
 - Deterministic mock provider so the repo runs with zero keys
 
 ## Quickstart (stdlib only, no deps)

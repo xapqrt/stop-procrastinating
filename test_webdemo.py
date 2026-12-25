@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import tempfile
 import threading
@@ -117,7 +118,47 @@ class WebdemoPanicTests(unittest.TestCase):
         self.assertIn("panic mode", body)
 
 
+
+class SessionIdTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = HTTPServer(("127.0.0.1", 0), Demo)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_form_has_session_fields(self):
+        with urlopen(_url(self.server, "/")) as r:
+            body = r.read().decode("utf-8")
+        self.assertIn('name="sid"', body)
+        self.assertIn('name="resume"', body)
+
+    def test_sid_persists_state_dir(self):
+        data = "goal=revise chapter 4&sid=testsess1".encode("utf-8")
+        req = Request(_url(self.server, "/run"), data=data, method="POST")
+        with urlopen(req) as r:
+            out = json.load(r)
+        self.assertEqual(out["session_id"], "testsess1")
+        state = os.path.join(tempfile.gettempdir(), "sp-demo-testsess1")
+        self.assertTrue(os.path.exists(os.path.join(state, "session.json")))
+        shutil.rmtree(state, ignore_errors=True)
+
+    def test_resume_with_sid_continues(self):
+        data = "goal=revise chapter 4&sid=testsess2&resume=1".encode("utf-8")
+        req = Request(_url(self.server, "/run"), data=data, method="POST")
+        with urlopen(req) as r:
+            out = json.load(r)
+        self.assertEqual(out["session_id"], "testsess2")
+        self.assertEqual(out["turns"][-1]["status"], "done")
+        shutil.rmtree(os.path.join(tempfile.gettempdir(), "sp-demo-testsess2"), ignore_errors=True)
+
+
 if __name__ == "__main__":
+
 
 
     unittest.main()
