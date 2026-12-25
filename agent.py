@@ -74,9 +74,30 @@ class Session:
                 "streak": streak.get("count", 0), "turns": len(self.log)}
 
 
-if __name__ == "__main__":
-    goal = " ".join(sys.argv[1:]) or "write my physics lab report"
+def format_summary(summary):
+    "Human-readable finish block: steps, streak, goal."
+    return chr(10).join([
+        "",
+        "done: %d/%d steps" % (summary["steps_done"], summary["of"]),
+        "streak: %d day%s" % (summary["streak"], "" if summary["streak"] == 1 else "s"),
+        "goal: %s" % summary["goal"],
+    ])
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    goal = " ".join(argv) or "write my physics lab report"
+    if argv and argv[0] == "--plan":
+        goal = " ".join(argv[1:]) or goal
+        print(json.dumps(MockProvider().plan(goal), indent=2, sort_keys=True))
+        return 0
     session = Session(goal)
     for r in session.run():
         print(json.dumps(r, sort_keys=True))
     print(json.dumps(session.summarize(), sort_keys=True))
+    print(format_summary(session.summarize()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

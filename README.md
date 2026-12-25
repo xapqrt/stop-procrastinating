@@ -27,6 +27,7 @@ runs to 4/4 with a streak increment.
 ## Quickstart (stdlib only, no deps)
 
 python3 -m agent "write my physics lab report"
+python3 -m agent --plan "revise chapter 4"   # peek at the plan without running
 
 Each turn prints one JSON line; the last line is the summary (steps done,
 streak). State lands in AGENT_STATE (default ~/.agent_state): plan.json,
@@ -36,7 +37,7 @@ python3 webdemo.py    # then open http://127.0.0.1:8137
 
 ## Verification
 
-- 10 unit tests green: 2-minute shrink, generic fallback, full-scenario run,
+- 12 unit tests green: 2-minute shrink, generic fallback, full-scenario run,
   seeded-failure 3-replan ask_user hand-off, streak once-per-day, timer
   roundtrip, web demo page/run/400/404
 - eval harness: 10/10 GATE PASS (gate >= 8/10 required before the Sarvam swap)
