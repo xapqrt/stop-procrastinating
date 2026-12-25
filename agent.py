@@ -138,6 +138,9 @@ def format_summary(summary, hinglish=False):
     if hinglish:
         lines[1] = "ho gaya: %d/%d steps" % (summary["steps_done"], summary["of"])
         lines[2] = "streak: %d din" % summary["streak"]
+    if summary.get("of") and summary.get("steps_done") == summary["of"]:
+        lines.append("shabaash, poora plan khatam" if hinglish
+                     else "nice, that's the whole plan done")
     if summary.get("minutes_focused"):
         lines.append("focus: %d min%s on the clock"
                      % (summary["minutes_focused"], " (min)" if hinglish else ""))

@@ -185,7 +185,23 @@ class FocusMinutesTests(unittest.TestCase):
         self.assertNotIn("focus:", zero)
 
 
+
+class WinLineTests(unittest.TestCase):
+    def test_win_line_only_when_plan_complete(self):
+        full = format_summary({"steps_done": 3, "of": 3, "streak": 1, "goal": "g"})
+        self.assertIn("nice, that's the whole plan done", full)
+        partial = format_summary({"steps_done": 2, "of": 3, "streak": 1, "goal": "g"})
+        self.assertNotIn("whole plan", partial)
+        empty = format_summary({"steps_done": 0, "of": 0, "streak": 1, "goal": "g"})
+        self.assertNotIn("whole plan", empty)
+
+    def test_win_line_hinglish(self):
+        full = format_summary({"steps_done": 3, "of": 3, "streak": 1, "goal": "g"}, hinglish=True)
+        self.assertIn("shabaash, poora plan khatam", full)
+
+
 if __name__ == "__main__":
+
 
 
 
