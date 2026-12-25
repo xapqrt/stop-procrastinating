@@ -71,7 +71,10 @@ def render_result(goal, s, sid=""):
         for t in s.results if t.get("status") == "step_done")
     summ = s.summarize()
     prefix = "panic mode, " if getattr(s, "panic", False) else ""
-    tail = prefix + "all steps done, streak %d" % summ.get("streak", 0)
+    timer_line = ""
+    if os.path.exists(os.path.join(s.state_dir, "timer.json")):
+        timer_line = ", %d min focused" % summ.get("minutes_focused", 0)
+    tail = prefix + "all steps done, streak %d" % summ.get("streak", 0) + timer_line
     resume_hint = ""
     if sid:
         resume_hint = ("<p>resume later: keep session id <b>%s</b> and tick resume"

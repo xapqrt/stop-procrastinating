@@ -119,6 +119,16 @@ class WebdemoPanicTests(unittest.TestCase):
 
 
 
+    def test_result_page_shows_focus_minutes(self):
+        with urlopen(_url(self.server, "/run?goal=revise%20chapter%204&panic=1")) as r:
+            body = r.read().decode("utf-8")
+        self.assertIn("min focused", body)
+        with urlopen(_url(self.server, "/run?goal=organize%20the%20garage&sid=nofocus29")) as r:
+            body2 = r.read().decode("utf-8")
+        self.assertNotIn("min focused", body2)
+        shutil.rmtree(os.path.join(tempfile.gettempdir(), "sp-demo-nofocus29"), ignore_errors=True)
+
+
 class SessionIdTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
