@@ -8,7 +8,8 @@ from unittest import mock
 from http.server import HTTPServer
 from urllib.request import Request, urlopen
 
-from provider import Provider
+from agent import Session
+from provider import MockProvider, Provider
 from webdemo import Demo, error_page, run_session
 
 
@@ -156,6 +157,25 @@ class SessionIdTests(unittest.TestCase):
         state = os.path.join(tempfile.gettempdir(), "sp-demo-testsess1")
         self.assertTrue(os.path.exists(os.path.join(state, "session.json")))
         shutil.rmtree(state, ignore_errors=True)
+
+    def test_resume_finishes_a_paused_session(self):
+        # step-40: the webdemo surface must finish a PARTIAL session the way the
+        # CLI does: pre-pause via the Session API, then resume through the form.
+        state = os.path.join(tempfile.gettempdir(), "sp-demo-testsess3")
+        shutil.rmtree(state, ignore_errors=True)
+        try:
+            s1 = Session("write my physics lab report", provider=MockProvider(), state_dir=state)
+            for _ in range(2):
+                s1.turn()
+            data = "goal=write my physics lab report&sid=testsess3&resume=1".encode("utf-8")
+            req = Request(_url(self.server, "/run"), data=data, method="POST")
+            with urlopen(req) as r:
+                out = json.load(r)
+            self.assertEqual(out["session_id"], "testsess3")
+            self.assertEqual(out["turns"][-1]["status"], "done")
+            self.assertEqual(out["summary"]["steps_done"], out["summary"]["of"])
+        finally:
+            shutil.rmtree(state, ignore_errors=True)
 
     def test_resume_with_sid_continues(self):
         data = "goal=revise chapter 4&sid=testsess2&resume=1".encode("utf-8")

@@ -18,7 +18,7 @@ Ready in the repo:
 - Demo: CLI (`python -m agent "goal"`), minimal web demo (result page shows focus
   minutes when the timer ran), docs/demo.gif captured from the live code by
   capture_demo.py.
-- Tests: 51 passing; one-command smoke: sh scripts/smoke.sh (CLI goal + webdemo GET/POST roundtrip on a throwaway port); keyless by default (zero keys, zero network).
+- Tests: 52 passing; one-command smoke: sh scripts/smoke.sh (CLI goal + webdemo GET/POST roundtrip on a throwaway port); keyless by default (zero keys, zero network).
 - Sarvam swap-ready: sarvam_provider.py behind the Provider interface; flip with
   SARVAM_PROVIDER=sarvam; any failure falls back to the mock; key never logged.
 
