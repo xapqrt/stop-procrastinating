@@ -25,8 +25,9 @@ def make_provider():
 
 
 class Session:
-    def __init__(self, goal, provider=None, state_dir=None, max_replans=3):
+    def __init__(self, goal, provider=None, state_dir=None, max_replans=3, panic=False):
         self.goal = goal
+        self.panic = panic
         self.provider = provider or make_provider()
         self.state_dir = state_dir or os.environ.get("AGENT_STATE", os.path.expanduser("~/.agent_state"))
         os.makedirs(self.state_dir, exist_ok=True)
@@ -40,7 +41,11 @@ class Session:
         if not self.tasks:
             plan = self.provider.plan(self.goal)
             self.tasks = plan["steps"]
-            self.log.append({"event": "plan", "source": plan["source"], "steps": len(self.tasks)})
+            if self.panic:
+                self.tasks = self.tasks[:1]
+                TOOLS["timer_start"](self.state_dir)
+            self.log.append({"event": "plan", "source": plan["source"], "steps": len(self.tasks),
+                             "panic": self.panic})
         if self.step_idx >= len(self.tasks):
             summary = self.summarize()
             self.log.append({"event": "done", "summary": summary})
@@ -105,16 +110,20 @@ def format_summary(summary, hinglish=False):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    hinglish = False
-    if argv and argv[0] == "--hinglish":
-        hinglish = True
-        argv = argv[1:]
+    hinglish = "--hinglish" in argv
+    panic = "--panic" in argv
+    argv = [a for a in argv if a not in ("--hinglish", "--panic")]
     goal = " ".join(argv) or "write my physics lab report"
     if argv and argv[0] == "--plan":
         goal = " ".join(argv[1:]) or goal
-        print(json.dumps(make_provider().plan(goal), indent=2, sort_keys=True))
+        plan = make_provider().plan(goal)
+        if panic:
+            plan = {"steps": plan["steps"][:1], "source": plan["source"] + " (panic)"}
+        print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
-    session = Session(goal)
+    if panic:
+        print("PANIC MODE: one 2-minute step, the timer is running. Start it now.", file=sys.stderr)
+    session = Session(goal, panic=panic)
     for r in session.run():
         print(json.dumps(r, sort_keys=True))
     print(json.dumps(session.summarize(), sort_keys=True))

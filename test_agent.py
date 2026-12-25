@@ -1,7 +1,12 @@
+import contextlib
+import io
+import json
 import os
 import shutil
 import tempfile
 import unittest
+
+from agent import Session, main
 
 from agent import Session
 from provider import MockProvider
@@ -56,5 +61,42 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(r["sessions"], 1)
 
 
+
+class PanicTests(unittest.TestCase):
+    def _fresh_dir(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        return d
+
+    def test_panic_session_collapses_to_one_step(self):
+        s = Session("write my physics lab report", provider=MockProvider(),
+                    state_dir=self._fresh_dir(), panic=True)
+        s.run()
+        self.assertEqual(s.summarize()["of"], 1)
+        self.assertEqual(s.summarize()["steps_done"], 1)
+
+    def test_panic_off_keeps_full_plan(self):
+        s = Session("write my physics lab report", provider=MockProvider(),
+                    state_dir=self._fresh_dir())
+        s.run()
+        self.assertGreater(s.summarize()["of"], 1)
+
+    def test_panic_plan_flag_prints_one_step(self):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            main(["--panic", "--plan", "revise chapter 4"])
+        plan = json.loads(buf.getvalue())
+        self.assertEqual(len(plan["steps"]), 1)
+        self.assertIn("panic", plan["source"])
+
+    def test_panic_starts_the_timer(self):
+        d = self._fresh_dir()
+        s = Session("write my physics lab report", provider=MockProvider(), state_dir=d, panic=True)
+        s.run()
+        timer = json.load(open(os.path.join(d, "timer.json")))
+        self.assertTrue(timer.get("running") or timer.get("start"))
+
+
 if __name__ == "__main__":
+
     unittest.main()

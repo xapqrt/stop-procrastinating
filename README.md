@@ -21,6 +21,7 @@ runs to 5/5 with a streak increment.
 - 2-minute shrink: every goal opens with one step you can start right now
 - Autonomous loop with a hard hand-off: replans up to 3 times, then asks you
 - Momentum tools: file-backed notes, pomodoro timer, once-per-day streak
+- Panic mode: `--panic` collapses the plan to the single 2-minute step and starts the timer for you
 - One-form web demo (stdlib only): GET / form, POST /run JSON, GET /run?goal= result page
 - Deterministic mock provider so the repo runs with zero keys
 
@@ -29,6 +30,7 @@ runs to 5/5 with a streak increment.
 python3 -m agent "write my physics lab report"
 python3 -m agent --plan "revise chapter 4"   # peek at the plan without running
 python3 -m agent --hinglish "revise chapter 4"   # Hinglish finish block
+python3 -m agent --panic "revise chapter 4"   # one 2-minute step, timer started
 
 Each turn prints one JSON line; the last line is the summary (steps done,
 streak). State lands in AGENT_STATE (default ~/.agent_state): plan.json,
