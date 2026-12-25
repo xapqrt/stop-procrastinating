@@ -200,7 +200,42 @@ class WinLineTests(unittest.TestCase):
         self.assertIn("shabaash, poora plan khatam", full)
 
 
+
+class BankedFocusTests(unittest.TestCase):
+    def _dir(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        return d
+
+    def test_stop_banks_focus_seconds(self):
+        d = self._dir()
+        with open(os.path.join(d, "timer.json"), "w") as f:
+            json.dump({"running": True, "started": time.time() - 600, "sessions": 0}, f)
+        r = TOOLS["timer_stop"](d)
+        self.assertEqual(r["sessions"], 1)
+        s = json.load(open(os.path.join(d, "timer.json")))
+        self.assertGreaterEqual(s["focus_seconds"], 599)
+        self.assertFalse(s["running"])
+
+    def test_double_start_keeps_first_started(self):
+        d = self._dir()
+        with open(os.path.join(d, "timer.json"), "w") as f:
+            json.dump({"running": True, "started": time.time() - 600, "sessions": 0}, f)
+        TOOLS["timer_start"](d)
+        s = json.load(open(os.path.join(d, "timer.json")))
+        self.assertLessEqual(time.time() - s["started"], 601)
+
+    def test_summary_uses_banked_seconds(self):
+        d = self._dir()
+        s = Session("write my physics lab report", provider=MockProvider(), state_dir=d)
+        with open(os.path.join(d, "timer.json"), "w") as f:
+            json.dump({"running": True, "started": time.time() - 120,
+                       "sessions": 1, "focus_seconds": 300}, f)
+        self.assertEqual(s.summarize()["minutes_focused"], 7)
+
+
 if __name__ == "__main__":
+
 
 
 

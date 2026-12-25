@@ -120,8 +120,10 @@ class Session:
         if os.path.exists(tp):
             with open(tp) as f:
                 timer = json.load(f)
+            seconds = timer.get("focus_seconds", 0)
             if timer.get("running") and timer.get("started"):
-                minutes = max(0, int((time.time() - timer["started"]) // 60))
+                seconds += max(0, time.time() - timer["started"])
+            minutes = max(0, int(seconds // 60))
         return {"goal": self.goal, "steps_done": self.step_idx, "of": len(self.tasks),
                 "streak": streak.get("count", 0), "turns": len(self.log),
                 "minutes_focused": minutes}

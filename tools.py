@@ -40,8 +40,9 @@ def notes_list(state_dir, **_):
 
 def timer_start(state_dir, **_):
     s = _read(state_dir, "timer.json", {"running": False, "sessions": 0})
-    s["running"] = True
-    s["started"] = time.time()
+    if not (s.get("running") and s.get("started")):
+        s["running"] = True
+        s["started"] = time.time()
     _write(state_dir, "timer.json", s)
     return {"running": True}
 
@@ -49,6 +50,7 @@ def timer_start(state_dir, **_):
 def timer_stop(state_dir, **_):
     s = _read(state_dir, "timer.json", {"running": False, "sessions": 0})
     if s.get("running"):
+        s["focus_seconds"] = s.get("focus_seconds", 0) + max(0, time.time() - s.get("started", time.time()))
         s["sessions"] = s.get("sessions", 0) + 1
     s["running"] = False
     _write(state_dir, "timer.json", s)
