@@ -34,7 +34,10 @@ python3 -m agent "write my physics lab report"
 python3 -m agent --plan "revise chapter 4"   # peek at the plan without running
 python3 -m agent --hinglish "revise chapter 4"   # Hinglish finish block
 python3 -m agent --panic "revise chapter 4"   # one 2-minute step, timer started
-python3 -m agent --resume "write my physics lab report"   # pick up where you left off
+# resume flow: keep a run in its own state dir, stop midway (Ctrl-C) or come back later;
+# --resume picks session.json back up and finishes the rest (verified live on this repo):
+AGENT_STATE=~/.sp-lab python3 -m agent "write my physics lab report"
+AGENT_STATE=~/.sp-lab python3 -m agent --resume "write my physics lab report"
 
 Each turn prints one JSON line; the last line is the summary (steps done,
 streak, focus minutes, and a win line when every step landed). State lands in AGENT_STATE (default ~/.agent_state): plan.json,
