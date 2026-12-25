@@ -90,6 +90,34 @@ class WebdemoErrorTests(unittest.TestCase):
         self.assertIn("&lt;b&gt;boom&lt;/b&gt;", page)
 
 
+
+class WebdemoPanicTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = HTTPServer(("127.0.0.1", 0), Demo)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_post_panic_runs_one_step(self):
+        data = "goal=revise chapter 4&panic=1".encode("utf-8")
+        req = Request(_url(self.server, "/run"), data=data, method="POST")
+        with urlopen(req) as r:
+            out = json.load(r)
+        self.assertEqual(out["summary"]["of"], 1)
+        self.assertEqual(out["summary"]["steps_done"], 1)
+
+    def test_get_panic_page_mentions_panic(self):
+        with urlopen(_url(self.server, "/run?goal=revise%20chapter%204&panic=1")) as r:
+            body = r.read().decode("utf-8")
+        self.assertIn("panic mode", body)
+
+
 if __name__ == "__main__":
+
 
     unittest.main()

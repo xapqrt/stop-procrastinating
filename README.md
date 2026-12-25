@@ -22,7 +22,7 @@ runs to 5/5 with a streak increment.
 - Autonomous loop with a hard hand-off: replans up to 3 times, then asks you
 - Momentum tools: file-backed notes, pomodoro timer, once-per-day streak
 - Panic mode: `--panic` collapses the plan to the single 2-minute step and starts the timer for you
-- One-form web demo (stdlib only): GET / form, POST /run JSON, GET /run?goal= result page
+- One-form web demo (stdlib only): GET / form with a panic checkbox, POST /run JSON, GET /run?goal=&panic=1 result page
 - Deterministic mock provider so the repo runs with zero keys
 
 ## Quickstart (stdlib only, no deps)

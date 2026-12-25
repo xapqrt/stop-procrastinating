@@ -18,9 +18,9 @@ from agent import Session
 PORT = int(os.environ.get("WEBDEMO_PORT", "8137"))
 
 
-def run_session(goal, state_dir, provider=None):
+def run_session(goal, state_dir, provider=None, panic=False):
     """One Session run against a fresh temp state dir; shared by GET and POST."""
-    s = Session(goal, provider=provider, state_dir=state_dir)
+    s = Session(goal, provider=provider, state_dir=state_dir, panic=panic)
     s.run()
     return s
 
@@ -41,6 +41,7 @@ pre{background:#f4f4f4;padding:.5rem;white-space:pre-wrap}</style></head>
 <p>Give it a goal; it shrinks it to a 2-minute first step and runs the loop.</p>
 <form method="post" action="/run">
 <input name="goal" placeholder="write my physics lab report">
+<label><input type="checkbox" name="panic" value="1" style="width:auto"> panic mode (one 2-minute step)</label>
 <button>Run</button></form>
 <pre id="out"></pre>
 </body></html>"""
@@ -54,7 +55,8 @@ def render_result(goal, s):
             html.escape(str(t.get("status", "")), quote=True))
         for t in s.results if t.get("status") == "step_done")
     summ = s.summarize()
-    tail = "all steps done, streak %d" % summ.get("streak", 0)
+    prefix = "panic mode, " if getattr(s, "panic", False) else ""
+    tail = prefix + "all steps done, streak %d" % summ.get("streak", 0)
     return PAGE_RESULT % (goal_esc, rows, summ.get("steps_done", 0), summ.get("of", 0), tail)
 
 
@@ -77,10 +79,11 @@ class Demo(BaseHTTPRequestHandler):
     def do_GET(self):
         qs = parse_qs(urlsplit(self.path).query)
         goal = (qs.get("goal") or [""])[0].strip()
+        panic = (qs.get("panic") or [""])[0].strip().lower() in ("1", "on", "true")
         if urlsplit(self.path).path == "/run" and goal:
             state = tempfile.mkdtemp(prefix="sp-demo-")
             try:
-                s = run_session(goal, state)
+                s = run_session(goal, state, panic=panic)
                 self._send(200, render_result(goal, s), "text/html; charset=utf-8")
             except Exception as exc:
                 self._send(500, error_page(goal, exc), "text/html; charset=utf-8")
@@ -96,12 +99,13 @@ class Demo(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         form = parse_qs(self.rfile.read(length).decode("utf-8"))
         goal = (form.get("goal") or [""])[0].strip()
+        panic = (form.get("panic") or [""])[0].strip().lower() in ("1", "on", "true")
         if not goal:
             self._send(400, json.dumps({"error": "goal is required"}), "application/json")
             return
         state = tempfile.mkdtemp(prefix="sp-demo-")
         try:
-            s = run_session(goal, state)
+            s = run_session(goal, state, panic=panic)
             self._send(200, json.dumps({"turns": s.results, "summary": s.summarize()}, sort_keys=True),
                        "application/json")
         except Exception as exc:
