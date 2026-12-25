@@ -5,6 +5,7 @@ POST /run -> form field goal; runs Session with a fresh temp state dir and
 returns one JSON object: {"turns": [...], "summary": {...}}
 """
 
+import html
 import json
 import os
 import shutil
@@ -31,12 +32,15 @@ pre{background:#f4f4f4;padding:.5rem;white-space:pre-wrap}</style></head>
 
 
 def render_result(goal, s):
+    goal_esc = html.escape(str(goal), quote=True)
     rows = "".join(
-        "<li><b>step %d of %d</b> %s &rarr; %s</li>" % (t["step"], t["of"], t["tool"], t["status"])
+        "<li><b>step %d of %d</b> %s &rarr; %s</li>" % (
+            t["step"], t["of"], html.escape(str(t.get("tool", "")), quote=True),
+            html.escape(str(t.get("status", "")), quote=True))
         for t in s.results if t.get("status") == "step_done")
     summ = s.summarize()
     tail = "all steps done, streak %d" % summ.get("streak", 0)
-    return PAGE_RESULT % (goal, rows, summ.get("steps_done", 0), summ.get("of", 0), tail)
+    return PAGE_RESULT % (goal_esc, rows, summ.get("steps_done", 0), summ.get("of", 0), tail)
 
 
 PAGE_RESULT = """<!doctype html><html><head><meta charset="utf-8"><title>stop-procrastinating</title>
