@@ -25,7 +25,7 @@ a session paused mid-plan, and the resume that finishes it.
 - Resume: `--resume` picks a session back up from session.json (stored plan + step index)
 - Focus minutes: the summary counts how long the session timer has been running; minutes banked before a timer stop are kept
 - Win line: finishing every step prints a small "that's the whole plan done" close
-- One-form web demo (stdlib only): GET / form with a panic checkbox, POST /run JSON, GET /run?goal=&panic=1 result page; an optional session id keeps state between runs, so resume works there too
+- One-form web demo (stdlib only): GET / form with a panic checkbox, POST /run JSON, GET /run?goal=&panic=1 result page; a paused result page carries a one-click resume anchor (the form refills with the stored session id, so one click finishes the plan); the session id keeps state between runs
 - Deterministic mock provider so the repo runs with zero keys
 
 ## Quickstart (stdlib only, no deps)
@@ -47,7 +47,7 @@ python3 webdemo.py    # then open http://127.0.0.1:8137
 
 ## Verification
 
-- 14 unit tests green: 2-minute shrink, generic fallback, full-scenario run,
+- 53 unit tests green: 2-minute shrink, generic fallback, full-scenario run,
   seeded-failure 3-replan ask_user hand-off, streak once-per-day, timer
   roundtrip, web demo page/run/400/404, CLI --plan + --hinglish finish block
 - eval harness: 13/13 GATE PASS (gate >= 11/13 required before the Sarvam swap)
