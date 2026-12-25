@@ -5,10 +5,19 @@ Ready in the repo:
 - Agent loop: plan, act, verify, replan (max 3), then ask the user; every plan
   starts with a 2-minute first step and failed steps shrink further.
 - Tools: notes, timer, streak, plan (file-backed JSON state).
+- Panic mode: --panic collapses the plan to one 2-minute step and starts the
+  timer; web demo has the same switch (form checkbox + GET param); --panic
+  --plan peeks the 1-step plan.
+- Resume: --resume reloads plan + step index from session.json; --resume
+  --panic finishes with one more step; the web demo keeps a session id's state
+  so resume works there too.
+- Focus minutes: the summary counts banked + running focus time from the
+  session timer; a win line prints when every step landed (english +
+  hinglish).
 - Eval harness: 10 scripted scenarios, score 10/10, provider pinned to the mock.
 - Demo: CLI (`python -m agent "goal"`), minimal web demo, docs/demo.gif captured
   from the live code by capture_demo.py.
-- Tests: 24 passing; keyless by default (zero keys, zero network).
+- Tests: 49 passing; keyless by default (zero keys, zero network).
 - Sarvam swap-ready: sarvam_provider.py behind the Provider interface; flip with
   SARVAM_PROVIDER=sarvam; any failure falls back to the mock; key never logged.
 
