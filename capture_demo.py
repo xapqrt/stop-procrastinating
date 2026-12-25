@@ -38,7 +38,7 @@ def text_lines(d, x, y, text, f, fg, width, lh):
     return y
 
 
-def frame_form():
+def frame_form(result_line=None):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     x, m = 32, 640
@@ -60,7 +60,10 @@ def frame_form():
     d.text((x + 22, y - 3), "resume that session", font=font(14), fill=FG)
     y += 44
     d.rectangle([x, y, x + 656, y + 56], fill=PRE)
-    d.text((x + 10, y + 8), "steps done: 1/1 (panic mode, all steps done, streak 1)", font=font(14), fill=FG)
+    # step-37: the preview line mirrors the live panic run's result line
+    # (frame_result / webdemo.render_result format) instead of a hardcoded copy.
+    line = result_line or "steps done: 1/1 (panic mode, all steps done, streak 1)"
+    d.text((x + 10, y + 8), line, font=font(14), fill=FG)
     return img
 
 
@@ -110,15 +113,21 @@ def main():
         resumed = Session(study, state_dir=state_r, resume=True)
         resumed.run()
 
+        # step-37: the form frames preview the real panic run's result line,
+        # so the static art can never drift from what the demo actually shows.
+        panic_summ = panic_s.summarize()
+        form_line = "steps done: %d/%d (panic mode, all steps done, streak %d, %d min focused)" % (
+            panic_summ.get("steps_done", 0), panic_summ.get("of", 0),
+            panic_summ.get("streak", 0), panic_summ.get("minutes_focused", 0))
         frames = [
-            frame_form(),
+            frame_form(form_line),
             frame_result(goal, panic_s, panic=True, sid="demo-1",
                          note="panic mode: just the first 2-minute step, timer running"),
             frame_result(study, part,
                          note="paused after two steps - close the tab, come back later"),
             frame_result(study, resumed, sid="demo-1",
                          note="resumed the same session id and finished the rest"),
-            frame_form(),
+            frame_form(form_line),
         ]
     finally:
         shutil.rmtree(state_p, ignore_errors=True)
