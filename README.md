@@ -8,6 +8,8 @@ and a pomodoro timer keep momentum honest.
 Status: core loop + eval harness shipped, mock provider. Sarvam API
 integration waits for the vaulted key (owner-gated). Free-only, zero spend.
 
+![demo](docs/demo.gif)
+
 ## Quickstart (stdlib only, no deps)
 
 python3 -m agent "write my physics lab report"
@@ -18,7 +20,7 @@ notes.json, timer.json, streak.json.
 
 ## Tests
 
-python3 -m unittest discover -p "test_*.py"    # 6 unit tests
+python3 -m unittest discover -p "test_*.py"    # 10 unit tests
 python3 evals.py                               # 10 scenarios, gate >= 8/10
 
 ## Layout
@@ -30,6 +32,8 @@ python3 evals.py                               # 10 scenarios, gate >= 8/10
 - scenarios.json + evals.py + evals_results.json
                  eval harness, current score 10/10 GATE PASS
 - build_plan.md  full build plan (loop, tools, evals, Sarvam swap, demo)
+- webdemo.py     one-form demo page: GET / (form), GET /run?goal=... (result page), POST /run (JSON)
+- docs/demo.gif  captured demo (form -> full run result)
 
 ## Sarvam swap (owner-gated)
 

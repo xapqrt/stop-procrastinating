@@ -30,6 +30,22 @@ pre{background:#f4f4f4;padding:.5rem;white-space:pre-wrap}</style></head>
 </body></html>"""
 
 
+def render_result(goal, s):
+    rows = "".join(
+        "<li><b>step %d of %d</b> %s &rarr; %s</li>" % (t["step"], t["of"], t["tool"], t["status"])
+        for t in s.results if t.get("status") == "step_done")
+    summ = s.summarize()
+    tail = "all steps done, streak %d" % summ.get("streak", 0)
+    return PAGE_RESULT % (goal, rows, summ.get("steps_done", 0), summ.get("of", 0), tail)
+
+
+PAGE_RESULT = """<!doctype html><html><head><meta charset="utf-8"><title>stop-procrastinating</title>
+<style>body{font-family:system-ui;max-width:640px;margin:2rem auto;padding:0 1rem}
+pre{background:#f4f4f4;padding:.5rem;white-space:pre-wrap}</style></head>
+<body><h1>stop-procrastinating</h1><p>goal: %s</p><ol>%s</ol>
+<p>steps done: %d/%d (%s)</p><p><a href="/">&larr; another goal</a></p></body></html>"""
+
+
 class Demo(BaseHTTPRequestHandler):
     def _send(self, code, body, ctype):
         data = body.encode("utf-8")
@@ -40,6 +56,18 @@ class Demo(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        from urllib.parse import urlsplit
+        qs = parse_qs(urlsplit(self.path).query)
+        goal = (qs.get("goal") or [""])[0].strip()
+        if urlsplit(self.path).path == "/run" and goal:
+            state = tempfile.mkdtemp(prefix="sp-demo-")
+            try:
+                s = Session(goal, state_dir=state)
+                s.run()
+                self._send(200, render_result(goal, s), "text/html; charset=utf-8")
+            finally:
+                shutil.rmtree(state, ignore_errors=True)
+            return
         self._send(200, PAGE, "text/html; charset=utf-8")
 
     def do_POST(self):
