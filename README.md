@@ -48,6 +48,7 @@ python3 webdemo.py    # then open http://127.0.0.1:8137
   seeded-failure 3-replan ask_user hand-off, streak once-per-day, timer
   roundtrip, web demo page/run/400/404, CLI --plan + --hinglish finish block
 - eval harness: 12/12 GATE PASS (gate >= 10/12 required before the Sarvam swap)
+- one-command smoke: `sh scripts/smoke.sh` (CLI demo goal end to end + webdemo GET/POST roundtrip on a throwaway port)
 - web demo smoke: form served, /run full chain -> done, empty goal 400
 
 ## Layout
