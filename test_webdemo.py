@@ -1,10 +1,14 @@
 import json
+import shutil
+import tempfile
 import threading
 import unittest
+from unittest import mock
 from http.server import HTTPServer
 from urllib.request import Request, urlopen
 
-from webdemo import Demo
+from provider import Provider
+from webdemo import Demo, error_page, run_session
 
 
 def _url(server, path):
@@ -53,5 +57,39 @@ class WebDemoTests(unittest.TestCase):
         self.assertIn("404", str(ctx.exception))
 
 
+
+class _Boom(Provider):
+    def plan(self, goal):
+        raise RuntimeError("<script>alert(1)</script> broke")
+
+    def reflect(self, step, outcome):
+        raise RuntimeError("nope")
+
+
+class WebdemoErrorTests(unittest.TestCase):
+    def test_run_session_ok(self):
+        d = tempfile.mkdtemp()
+        try:
+            s = run_session("organize the garage", d)
+            self.assertGreater(len(s.results), 0)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_run_session_raises_on_bad_provider(self):
+        d = tempfile.mkdtemp()
+        try:
+            with self.assertRaises(RuntimeError):
+                run_session("write my physics lab report", d, provider=_Boom())
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_error_page_escapes(self):
+        page = error_page("write <script>x</script>", RuntimeError("<b>boom</b>"))
+        self.assertNotIn("<script>", page)
+        self.assertNotIn("<b>boom</b>", page)
+        self.assertIn("&lt;b&gt;boom&lt;/b&gt;", page)
+
+
 if __name__ == "__main__":
+
     unittest.main()

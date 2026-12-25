@@ -11,11 +11,26 @@ import os
 import shutil
 import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 from agent import Session
 
 PORT = int(os.environ.get("WEBDEMO_PORT", "8137"))
+
+
+def run_session(goal, state_dir, provider=None):
+    """One Session run against a fresh temp state dir; shared by GET and POST."""
+    s = Session(goal, provider=provider, state_dir=state_dir)
+    s.run()
+    return s
+
+
+def error_page(goal, exc):
+    """Friendly 500 page; the exception text is escaped, never a traceback."""
+    return ("<!doctype html><html><body><h1>Run failed</h1>"
+            "<p>Could not run the session for goal: " + html.escape(goal) + "</p>"
+            "<p>" + html.escape(str(exc) or exc.__class__.__name__) + "</p>"
+            "<p><a href='/'>try again</a></p></body></html>")
 
 PAGE = """<!doctype html>
 <html><head><meta charset="utf-8"><title>stop-procrastinating</title>
@@ -60,15 +75,15 @@ class Demo(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        from urllib.parse import urlsplit
         qs = parse_qs(urlsplit(self.path).query)
         goal = (qs.get("goal") or [""])[0].strip()
         if urlsplit(self.path).path == "/run" and goal:
             state = tempfile.mkdtemp(prefix="sp-demo-")
             try:
-                s = Session(goal, state_dir=state)
-                s.run()
+                s = run_session(goal, state)
                 self._send(200, render_result(goal, s), "text/html; charset=utf-8")
+            except Exception as exc:
+                self._send(500, error_page(goal, exc), "text/html; charset=utf-8")
             finally:
                 shutil.rmtree(state, ignore_errors=True)
             return
@@ -86,10 +101,12 @@ class Demo(BaseHTTPRequestHandler):
             return
         state = tempfile.mkdtemp(prefix="sp-demo-")
         try:
-            s = Session(goal, state_dir=state)
-            s.run()
+            s = run_session(goal, state)
             self._send(200, json.dumps({"turns": s.results, "summary": s.summarize()}, sort_keys=True),
                        "application/json")
+        except Exception as exc:
+            msg = "run failed: " + (str(exc) or exc.__class__.__name__)
+            self._send(500, json.dumps({"error": msg}), "application/json")
         finally:
             shutil.rmtree(state, ignore_errors=True)
 
