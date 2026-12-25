@@ -21,7 +21,7 @@ runs to 5/5 with a streak increment.
 - 2-minute shrink: every goal opens with one step you can start right now
 - Autonomous loop with a hard hand-off: replans up to 3 times, then asks you
 - Momentum tools: file-backed notes, pomodoro timer, once-per-day streak
-- Panic mode: `--panic` collapses the plan to the single 2-minute step and starts the timer for you
+- Panic mode: `--panic` collapses the plan to the single 2-minute step and starts the timer for you (on a resumed session it finishes with one more step)
 - Resume: `--resume` picks a session back up from session.json (stored plan + step index)
 - Focus minutes: the summary counts how long the session timer has been running; minutes banked before a timer stop are kept
 - Win line: finishing every step prints a small "that's the whole plan done" close

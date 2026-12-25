@@ -43,8 +43,11 @@ class Session:
     def turn(self):
         if not self.tasks:
             self._load_or_plan()
-            if self.panic and not self.resumed:
-                self.tasks = self.tasks[:1]
+            if self.panic:
+                if self.resumed:
+                    self.tasks = self.tasks[:self.step_idx + 1]
+                else:
+                    self.tasks = self.tasks[:1]
                 TOOLS["timer_start"](self.state_dir)
             self.log.append({"event": "plan", "source": self.plan_source, "steps": len(self.tasks),
                              "panic": self.panic, "resume": self.resumed})

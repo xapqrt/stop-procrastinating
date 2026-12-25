@@ -234,7 +234,29 @@ class BankedFocusTests(unittest.TestCase):
         self.assertEqual(s.summarize()["minutes_focused"], 7)
 
 
+
+class ResumePanicTests(unittest.TestCase):
+    def test_resume_with_panic_finishes_in_one_step(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        s1 = Session("write my physics lab report", provider=MockProvider(), state_dir=d)
+        s1.turn()
+        s1.turn()
+        expected_of = s1.step_idx + 1
+        self.assertGreater(expected_of, 0)
+        s2 = Session("write my physics lab report", provider=MockProvider(),
+                     state_dir=d, panic=True, resume=True)
+        results = s2.run()
+        self.assertEqual(results[-1]["status"], "done")
+        summary = s2.summarize()
+        self.assertEqual(summary["steps_done"], summary["of"])
+        self.assertEqual(summary["of"], expected_of)
+        timer = json.load(open(os.path.join(d, "timer.json")))
+        self.assertTrue(timer.get("running"))
+
+
 if __name__ == "__main__":
+
 
 
 
