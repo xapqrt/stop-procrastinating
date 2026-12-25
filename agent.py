@@ -74,8 +74,15 @@ class Session:
                 "streak": streak.get("count", 0), "turns": len(self.log)}
 
 
-def format_summary(summary):
+def format_summary(summary, hinglish=False):
     "Human-readable finish block: steps, streak, goal."
+    if hinglish:
+        return chr(10).join([
+            "",
+            "ho gaya: %d/%d steps" % (summary["steps_done"], summary["of"]),
+            "streak: %d din" % summary["streak"],
+            "goal: %s" % summary["goal"],
+        ])
     return chr(10).join([
         "",
         "done: %d/%d steps" % (summary["steps_done"], summary["of"]),
@@ -85,7 +92,11 @@ def format_summary(summary):
 
 
 def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
+    argv = list(sys.argv[1:] if argv is None else argv)
+    hinglish = False
+    if argv and argv[0] == "--hinglish":
+        hinglish = True
+        argv = argv[1:]
     goal = " ".join(argv) or "write my physics lab report"
     if argv and argv[0] == "--plan":
         goal = " ".join(argv[1:]) or goal
@@ -95,7 +106,7 @@ def main(argv=None):
     for r in session.run():
         print(json.dumps(r, sort_keys=True))
     print(json.dumps(session.summarize(), sort_keys=True))
-    print(format_summary(session.summarize()))
+    print(format_summary(session.summarize(), hinglish=hinglish))
     return 0
 
 
