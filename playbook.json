@@ -1,0 +1,20 @@
+[
+  {"name": "report", "keywords": ["report", "essay", "assignment"], "steps": [
+    {"tool": "plan_add", "args": {"text": "draft the outline"}, "min": 2},
+    {"tool": "notes_add", "args": {"text": "outline notes captured"}, "min": 5},
+    {"tool": "timer_start", "args": {}, "min": 25},
+    {"tool": "timer_stop", "args": {}, "min": 0},
+    {"tool": "streak_increment", "args": {}, "min": 0}
+  ]},
+  {"name": "study", "keywords": ["study", "revise", "exam", "chapter"], "steps": [
+    {"tool": "plan_add", "args": {"text": "open chapter 1"}, "min": 2},
+    {"tool": "timer_start", "args": {}, "min": 25},
+    {"tool": "timer_stop", "args": {}, "min": 0},
+    {"tool": "streak_increment", "args": {}, "min": 0}
+  ]},
+  {"name": "generic", "keywords": [], "steps": [
+    {"tool": "plan_add", "args": {"text": "first 2-minute step"}, "min": 2},
+    {"tool": "notes_add", "args": {"text": "progress note"}, "min": 5},
+    {"tool": "streak_increment", "args": {}, "min": 0}
+  ]}
+]

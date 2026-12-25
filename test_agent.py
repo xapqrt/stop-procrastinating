@@ -1,0 +1,60 @@
+import os
+import shutil
+import tempfile
+import unittest
+
+from agent import Session
+from provider import MockProvider
+from tools import TOOLS
+
+
+class AgentTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_plan_shrinks_first_step_to_two_minutes(self):
+        plan = MockProvider().plan("write my physics lab report")
+        self.assertEqual(plan["steps"][0]["min"], 2)
+        self.assertTrue(plan["steps"][0]["shrink"])
+        self.assertEqual(plan["source"], "report")
+
+    def test_generic_fallback(self):
+        plan = MockProvider().plan("organize the garage")
+        self.assertEqual(plan["source"], "generic")
+
+    def test_session_completes_a_scenario(self):
+        s = Session("write my physics lab report", state_dir=self.dir)
+        results = s.run()
+        self.assertEqual(results[-1]["status"], "done")
+        self.assertEqual(s.step_idx, len(s.tasks))
+        for name in ("plan.json", "notes.json", "timer.json"):
+            self.assertTrue(os.path.exists(os.path.join(self.dir, name)), name)
+        self.assertEqual(TOOLS["streak_get"](self.dir)["count"], 1)
+        summary = results[-1]["summary"]
+        self.assertEqual(summary["steps_done"], summary["of"])
+
+    def test_seeded_failure_replans_then_asks_user(self):
+        s = Session("x", provider=MockProvider(), state_dir=self.dir)
+        s.tasks = [{"tool": "no_such_tool", "args": {}, "min": 2}]
+        results = s.run()
+        self.assertEqual(results[-1]["status"], "ask_user")
+        replans = [r for r in results if r["status"] == "replan"]
+        self.assertEqual(len(replans), s.max_replans)
+
+    def test_streak_once_per_day(self):
+        first = TOOLS["streak_increment"](self.dir)
+        second = TOOLS["streak_increment"](self.dir)
+        self.assertEqual(first["count"], 1)
+        self.assertEqual(second["count"], 1)
+
+    def test_timer_roundtrip(self):
+        TOOLS["timer_start"](self.dir)
+        r = TOOLS["timer_stop"](self.dir)
+        self.assertEqual(r["sessions"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

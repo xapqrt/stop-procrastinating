@@ -1,0 +1,82 @@
+"""Task-doing agent loop: plan, act, verify, replan (max 3), then ask the user.
+
+Every plan starts with a 2-minute first step; failed steps shrink further
+before the loop hands the decision back to the user.
+"""
+
+import json
+import os
+import sys
+
+from provider import MockProvider, Provider
+from tools import TOOLS
+
+
+class Session:
+    def __init__(self, goal, provider=None, state_dir=None, max_replans=3):
+        self.goal = goal
+        self.provider = provider or MockProvider()
+        self.state_dir = state_dir or os.environ.get("AGENT_STATE", os.path.expanduser("~/.agent_state"))
+        os.makedirs(self.state_dir, exist_ok=True)
+        self.tasks = []
+        self.step_idx = 0
+        self.max_replans = max_replans
+        self.log = []
+        self.results = []
+
+    def turn(self):
+        if not self.tasks:
+            plan = self.provider.plan(self.goal)
+            self.tasks = plan["steps"]
+            self.log.append({"event": "plan", "source": plan["source"], "steps": len(self.tasks)})
+        if self.step_idx >= len(self.tasks):
+            summary = self.summarize()
+            self.log.append({"event": "done", "summary": summary})
+            return {"status": "done", "summary": summary}
+        step = self.tasks[self.step_idx]
+        outcome = self._act(step)
+        verdict = self.provider.reflect(step, outcome)
+        attempt = step.get("attempt", 0)
+        self.log.append({"event": "step", "idx": self.step_idx, "tool": step.get("tool"),
+                         "ok": outcome["ok"], "verdict": verdict["action"], "attempt": attempt})
+        if outcome["ok"]:
+            self.step_idx += 1
+            return {"status": "step_done", "step": self.step_idx, "of": len(self.tasks), "tool": step.get("tool")}
+        if verdict["action"] == "replan" and attempt < self.max_replans:
+            self.tasks[self.step_idx] = verdict["new_step"]
+            return {"status": "replan", "attempt": attempt + 1, "note": verdict.get("note", "")}
+        self.log.append({"event": "ask_user", "idx": self.step_idx})
+        return {"status": "ask_user", "step": self.step_idx, "note": verdict.get("note", "stuck"),
+                "error": outcome.get("error")}
+
+    def _act(self, step):
+        tool = TOOLS.get(step.get("tool"))
+        if tool is None:
+            return {"ok": False, "error": "unknown tool " + str(step.get("tool"))}
+        try:
+            result = tool(self.state_dir, **step.get("args", {}))
+            return {"ok": True, "result": result}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def run(self, max_turns=40):
+        self.results = []
+        for _ in range(max_turns):
+            r = self.turn()
+            self.results.append(r)
+            if r["status"] in ("done", "ask_user"):
+                break
+        return self.results
+
+    def summarize(self):
+        streak = TOOLS["streak_get"](self.state_dir)
+        return {"goal": self.goal, "steps_done": self.step_idx, "of": len(self.tasks),
+                "streak": streak.get("count", 0), "turns": len(self.log)}
+
+
+if __name__ == "__main__":
+    goal = " ".join(sys.argv[1:]) or "write my physics lab report"
+    session = Session(goal)
+    for r in session.run():
+        print(json.dumps(r, sort_keys=True))
+    print(json.dumps(session.summarize(), sort_keys=True))
