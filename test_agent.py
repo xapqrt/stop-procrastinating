@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 from agent import Session, main
 
@@ -97,6 +98,66 @@ class PanicTests(unittest.TestCase):
         self.assertTrue(timer.get("running") or timer.get("start"))
 
 
+
+class ResumeTests(unittest.TestCase):
+    def _dir(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        return d
+
+    def _first_run(self, d):
+        s = Session("write my physics lab report", provider=MockProvider(), state_dir=d)
+        s.run()
+        return s
+
+    def _read_state(self, d):
+        with open(os.path.join(d, "session.json")) as f:
+            return json.load(f)
+
+    def test_progress_persisted_after_run(self):
+        d = self._dir()
+        self._first_run(d)
+        data = self._read_state(d)
+        self.assertEqual(data["idx"], data["source"] and len(data["tasks"]))
+        self.assertEqual(data["goal"], "write my physics lab report")
+
+    def test_resume_picks_up_mid_plan(self):
+        d = self._dir()
+        self._first_run(d)
+        data = self._read_state(d)
+        data["idx"] = 2
+        with open(os.path.join(d, "session.json"), "w") as f:
+            json.dump(data, f)
+        s = Session("write my physics lab report", provider=MockProvider(), state_dir=d, resume=True)
+        s.run()
+        summ = s.summarize()
+        self.assertEqual(summ["steps_done"], len(data["tasks"]))
+        self.assertTrue(any(e["event"] == "plan" and e.get("resume") for e in s.log))
+
+    def test_resume_without_state_plans_fresh(self):
+        d = self._dir()
+        s = Session("write my physics lab report", provider=MockProvider(), state_dir=d, resume=True)
+        s.run()
+        self.assertFalse(any(e["event"] == "resume" for e in s.log))
+        self.assertGreater(s.summarize()["of"], 1)
+
+    def test_resume_cli_flag(self):
+        d = self._dir()
+        buf = io.StringIO()
+        with mock.patch.dict(os.environ, {"AGENT_STATE": d}):
+            with contextlib.redirect_stdout(buf):
+                main(["--resume", "write my physics lab report"])
+        lines = [l for l in buf.getvalue().strip().splitlines() if l.strip()]
+        summary = None
+        for l in reversed(lines):
+            if l.startswith("{"):
+                summary = json.loads(l)
+                break
+        self.assertIsNotNone(summary, "no JSON summary line in CLI output")
+        self.assertEqual(summary["steps_done"], summary["of"])
+
+
 if __name__ == "__main__":
+
 
     unittest.main()

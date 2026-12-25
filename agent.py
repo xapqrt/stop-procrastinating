@@ -25,9 +25,11 @@ def make_provider():
 
 
 class Session:
-    def __init__(self, goal, provider=None, state_dir=None, max_replans=3, panic=False):
+    def __init__(self, goal, provider=None, state_dir=None, max_replans=3, panic=False,
+                 resume=False):
         self.goal = goal
         self.panic = panic
+        self.resume = resume
         self.provider = provider or make_provider()
         self.state_dir = state_dir or os.environ.get("AGENT_STATE", os.path.expanduser("~/.agent_state"))
         os.makedirs(self.state_dir, exist_ok=True)
@@ -39,13 +41,12 @@ class Session:
 
     def turn(self):
         if not self.tasks:
-            plan = self.provider.plan(self.goal)
-            self.tasks = plan["steps"]
-            if self.panic:
+            self._load_or_plan()
+            if self.panic and not self.resumed:
                 self.tasks = self.tasks[:1]
                 TOOLS["timer_start"](self.state_dir)
-            self.log.append({"event": "plan", "source": plan["source"], "steps": len(self.tasks),
-                             "panic": self.panic})
+            self.log.append({"event": "plan", "source": self.plan_source, "steps": len(self.tasks),
+                             "panic": self.panic, "resume": self.resumed})
         if self.step_idx >= len(self.tasks):
             summary = self.summarize()
             self.log.append({"event": "done", "summary": summary})
@@ -58,13 +59,39 @@ class Session:
                          "ok": outcome["ok"], "verdict": verdict["action"], "attempt": attempt})
         if outcome["ok"]:
             self.step_idx += 1
+            self._save()
             return {"status": "step_done", "step": self.step_idx, "of": len(self.tasks), "tool": step.get("tool")}
         if verdict["action"] == "replan" and attempt < self.max_replans:
             self.tasks[self.step_idx] = verdict["new_step"]
             return {"status": "replan", "attempt": attempt + 1, "note": verdict.get("note", "")}
         self.log.append({"event": "ask_user", "idx": self.step_idx})
+        self._save()
         return {"status": "ask_user", "step": self.step_idx, "note": verdict.get("note", "stuck"),
                 "error": outcome.get("error")}
+
+    def _session_path(self):
+        return os.path.join(self.state_dir, "session.json")
+
+    def _load_or_plan(self):
+        """Fresh plan, or resume tasks+idx from session.json when --resume asks."""
+        if self.resume and os.path.exists(self._session_path()):
+            with open(self._session_path()) as f:
+                data = json.load(f)
+            self.tasks = data.get("tasks", [])
+            self.step_idx = data.get("idx", 0)
+            self.resumed = True
+            self.plan_source = data.get("source", "resumed")
+            return
+        plan = self.provider.plan(self.goal)
+        self.tasks = plan["steps"]
+        self.plan_source = plan["source"]
+        self.resumed = False
+
+    def _save(self):
+        data = {"goal": self.goal, "tasks": self.tasks, "idx": self.step_idx,
+                "panic": self.panic, "source": getattr(self, "plan_source", "")}
+        with open(self._session_path(), "w") as f:
+            json.dump(data, f, indent=2)
 
     def _act(self, step):
         tool = TOOLS.get(step.get("tool"))
@@ -112,7 +139,8 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     hinglish = "--hinglish" in argv
     panic = "--panic" in argv
-    argv = [a for a in argv if a not in ("--hinglish", "--panic")]
+    resume = "--resume" in argv
+    argv = [a for a in argv if a not in ("--hinglish", "--panic", "--resume")]
     goal = " ".join(argv) or "write my physics lab report"
     if argv and argv[0] == "--plan":
         goal = " ".join(argv[1:]) or goal
@@ -123,7 +151,7 @@ def main(argv=None):
         return 0
     if panic:
         print("PANIC MODE: one 2-minute step, the timer is running. Start it now.", file=sys.stderr)
-    session = Session(goal, panic=panic)
+    session = Session(goal, panic=panic, resume=resume)
     for r in session.run():
         print(json.dumps(r, sort_keys=True))
     print(json.dumps(session.summarize(), sort_keys=True))
