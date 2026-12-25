@@ -23,6 +23,7 @@ runs to 5/5 with a streak increment.
 - Momentum tools: file-backed notes, pomodoro timer, once-per-day streak
 - Panic mode: `--panic` collapses the plan to the single 2-minute step and starts the timer for you
 - Resume: `--resume` picks a session back up from session.json (stored plan + step index)
+- Focus minutes: the summary counts how long the session timer has been running
 - One-form web demo (stdlib only): GET / form with a panic checkbox, POST /run JSON, GET /run?goal=&panic=1 result page
 - Deterministic mock provider so the repo runs with zero keys
 
@@ -35,7 +36,7 @@ python3 -m agent --panic "revise chapter 4"   # one 2-minute step, timer started
 python3 -m agent --resume "write my physics lab report"   # pick up where you left off
 
 Each turn prints one JSON line; the last line is the summary (steps done,
-streak). State lands in AGENT_STATE (default ~/.agent_state): plan.json,
+streak, focus minutes). State lands in AGENT_STATE (default ~/.agent_state): plan.json,
 notes.json, timer.json, streak.json + session.json (progress for --resume).
 
 python3 webdemo.py    # then open http://127.0.0.1:8137

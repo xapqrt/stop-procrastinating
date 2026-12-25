@@ -1,13 +1,14 @@
 import contextlib
 import io
 import json
+import time
 import os
 import shutil
 import tempfile
 import unittest
 from unittest import mock
 
-from agent import Session, main
+from agent import Session, format_summary, main
 
 from agent import Session
 from provider import MockProvider
@@ -157,7 +158,35 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(summary["steps_done"], summary["of"])
 
 
+
+class FocusMinutesTests(unittest.TestCase):
+    def _dir(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        return d
+
+    def test_summary_without_timer_reports_zero(self):
+        s = Session("write my physics lab report", provider=MockProvider(), state_dir=self._dir())
+        s.run()
+        self.assertEqual(s.summarize()["minutes_focused"], 0)
+
+    def test_running_timer_counts_focus_minutes(self):
+        d = self._dir()
+        s = Session("write my physics lab report", provider=MockProvider(), state_dir=d)
+        with open(os.path.join(d, "timer.json"), "w") as f:
+            json.dump({"running": True, "started": time.time() - 600, "sessions": 0}, f)
+        self.assertEqual(s.summarize()["minutes_focused"], 10)
+
+    def test_format_summary_shows_focus_line(self):
+        summary = {"steps_done": 1, "of": 1, "streak": 2, "goal": "g", "minutes_focused": 12}
+        block = format_summary(summary)
+        self.assertIn("focus: 12 min on the clock", block)
+        zero = format_summary({"steps_done": 1, "of": 1, "streak": 2, "goal": "g"})
+        self.assertNotIn("focus:", zero)
+
+
 if __name__ == "__main__":
+
 
 
     unittest.main()

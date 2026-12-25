@@ -7,6 +7,7 @@ before the loop hands the decision back to the user.
 import json
 import os
 import sys
+import time
 
 from provider import MockProvider, Provider
 from tools import TOOLS
@@ -114,25 +115,33 @@ class Session:
 
     def summarize(self):
         streak = TOOLS["streak_get"](self.state_dir)
+        minutes = 0
+        tp = os.path.join(self.state_dir, "timer.json")
+        if os.path.exists(tp):
+            with open(tp) as f:
+                timer = json.load(f)
+            if timer.get("running") and timer.get("started"):
+                minutes = max(0, int((time.time() - timer["started"]) // 60))
         return {"goal": self.goal, "steps_done": self.step_idx, "of": len(self.tasks),
-                "streak": streak.get("count", 0), "turns": len(self.log)}
+                "streak": streak.get("count", 0), "turns": len(self.log),
+                "minutes_focused": minutes}
 
 
 def format_summary(summary, hinglish=False):
     "Human-readable finish block: steps, streak, goal."
-    if hinglish:
-        return chr(10).join([
-            "",
-            "ho gaya: %d/%d steps" % (summary["steps_done"], summary["of"]),
-            "streak: %d din" % summary["streak"],
-            "goal: %s" % summary["goal"],
-        ])
-    return chr(10).join([
+    lines = [
         "",
         "done: %d/%d steps" % (summary["steps_done"], summary["of"]),
         "streak: %d day%s" % (summary["streak"], "" if summary["streak"] == 1 else "s"),
         "goal: %s" % summary["goal"],
-    ])
+    ]
+    if hinglish:
+        lines[1] = "ho gaya: %d/%d steps" % (summary["steps_done"], summary["of"])
+        lines[2] = "streak: %d din" % summary["streak"]
+    if summary.get("minutes_focused"):
+        lines.append("focus: %d min%s on the clock"
+                     % (summary["minutes_focused"], " (min)" if hinglish else ""))
+    return chr(10).join(lines)
 
 
 def main(argv=None):
